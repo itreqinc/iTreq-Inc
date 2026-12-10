@@ -981,6 +981,14 @@ export default function ClientsPage() {
   }
 
   function transactionMenuItems(line) {
+    if (line.type === 'opening_balance') {
+      const client = clients.find((c) => c.id === selectedId)
+      if (!client) return []
+      return openingBalanceMenuItems({
+        ...client,
+        account_credit: selectedAccountCredit,
+      })
+    }
     if (line.type === 'invoice' && line.id) {
       const status = line.status
       const busy = invoiceActionBusy || emailDocumentsBusy
