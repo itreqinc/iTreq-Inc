@@ -1554,6 +1554,33 @@ handlers.get_client = async ({ sb }, args) => {
   return getClientInternal(sb, id)
 }
 
+/** Linked account for the signed-in portal user (includes contact emails). */
+handlers.get_client_for_portal = async ({ user, sb }, args) => {
+  const clientId = enforcePortalClient(user, args[0] ? String(args[0]) : null)
+  return getClientInternal(sb, clientId)
+}
+
+/**
+ * Portal profile: update only extra emails / statement recipients on the linked client.
+ * Does not change login email or other client fields.
+ * args: [clientId, contact_emails[]]
+ */
+handlers.update_client_contact_emails_for_portal = async ({ user, sb }, args) => {
+  const clientId = enforcePortalClient(user, args[0] ? String(args[0]) : null)
+  const contactEmails = Array.isArray(args[1]) ? args[1] : []
+  const client = await getClientInternal(sb, clientId)
+  await saveContactEmails(
+    sb,
+    clientId,
+    {
+      is_company: Boolean(client.is_company),
+      contact_emails: contactEmails,
+    },
+    normEmail(client.email),
+  )
+  return getClientInternal(sb, clientId)
+}
+
 handlers.create_client = async ({ user, sb }, args) => {
   const form = (args[0] || {}) as Record<string, unknown>
   const displayName = buildClientDisplayName(form)

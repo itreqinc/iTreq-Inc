@@ -35,6 +35,8 @@ const PORTAL_SESSION_ACTIONS = new Set([
   'post_dispute_message',
   'upload_client_proof',
   'list_invoice_unread_counts',
+  'get_client_for_portal',
+  'update_client_contact_emails_for_portal',
 ])
 
 async function authorize(

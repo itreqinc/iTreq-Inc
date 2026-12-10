@@ -468,6 +468,35 @@ const directOpsApi = {
     return { data: client, error: null }
   },
 
+  /** Portal profile: linked client including contact emails. */
+  async getClientForPortal(clientId) {
+    if (!clientId) {
+      return { data: null, error: { message: 'No client account linked.' } }
+    }
+    return this.getClient(clientId)
+  },
+
+  /**
+   * Portal profile: replace extra emails / statement recipients only.
+   * Login email and other client fields stay unchanged.
+   */
+  async updateClientContactEmailsForPortal(clientId, contact_emails) {
+    if (!supabase) return dbUnavailable()
+    if (!clientId) {
+      return { data: null, error: { message: 'No client account linked.' } }
+    }
+    const clientRes = await this.getClient(clientId)
+    if (clientRes.error) return clientRes
+    const client = clientRes.data
+    const saved = await saveContactEmailsLocal(clientId, {
+      is_company: Boolean(client.is_company),
+      email: client.email,
+      contact_emails: contact_emails || [],
+    })
+    if (saved.error) return saved
+    return this.getClient(clientId)
+  },
+
   async createClient(form) {
     if (!supabase) return dbUnavailable()
     const displayName = buildClientDisplayName(form)
