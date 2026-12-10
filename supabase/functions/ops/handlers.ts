@@ -676,6 +676,12 @@ async function attachContactEmails(
 
 const MAX_INDIVIDUAL_EXTRA_EMAILS = 1
 
+const OFFICE_PLACEHOLDER_EMAILS = new Set(['info@itreqinc.com'])
+
+function isOfficePlaceholderEmail(email: string) {
+  return OFFICE_PLACEHOLDER_EMAILS.has(normEmail(email))
+}
+
 function communicationRecipients(client: Record<string, unknown>) {
   const login = normEmail(client.email)
   const extras = ((client.contact_emails as Record<string, unknown>[]) || [])
@@ -684,7 +690,7 @@ function communicationRecipients(client: Record<string, unknown>) {
   const seen = new Set<string>()
   const out: string[] = []
   for (const email of [login, ...extras]) {
-    if (!email || seen.has(email)) continue
+    if (!email || seen.has(email) || isOfficePlaceholderEmail(email)) continue
     seen.add(email)
     out.push(email)
   }
@@ -2980,7 +2986,7 @@ handlers.send_payment_document_email = async ({ sb }, args) => {
   const client = bundle.client as Record<string, unknown>
   const settings = bundle.settings as Record<string, unknown>
   const to = communicationRecipients(client)
-  if (!to.length) throw new OpsError('This client has no email address on file.')
+  if (!to.length) throw new OpsError('The client did not provide an email.')
   const companyName = settings.company_name ? String(settings.company_name).trim() : 'iTreq Inc'
   const ref = payment.reference ? String(payment.reference) : 'Payment'
   const subject = `Payment receipt ${ref} — ${companyName}`

@@ -38,7 +38,7 @@ export function preparePaymentDocumentBundle({ payment, client, settings, balanc
 export function buildMailtoForPaymentDocument(model) {
   const recipients = documentRecipients(model.client)
   if (!recipients.length) {
-    return { ok: false, message: 'This client has no email address on file.' }
+    return { ok: false, message: 'The client did not provide an email.' }
   }
   const subject = encodeURIComponent(`${model.title} ${model.docNumber} — ${model.company.name}`)
   const body = encodeURIComponent(

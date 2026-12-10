@@ -2453,7 +2453,7 @@ const directOpsApi = {
     const { model, emailHtml, plainText } = bundleRes.data
     const recipients = documentRecipients(model.client)
     if (!recipients.length) {
-      return { data: null, error: { message: 'This client has no email address on file.' } }
+      return { data: null, error: { message: 'The client did not provide an email.' } }
     }
 
     const sent = await this.invoke('send-billing-document', {

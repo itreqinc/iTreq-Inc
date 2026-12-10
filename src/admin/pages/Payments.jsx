@@ -707,7 +707,10 @@ export default function PaymentsPage() {
       if (editingId || !paymentId) return ''
       const emailRes = await opsApi.sendPaymentDocumentEmail(paymentId)
       if (emailRes.error) {
-        return ` Confirmation email was not sent: ${emailRes.error.message}`
+        const message = emailRes.error.message || 'Confirmation email was not sent.'
+        return message === 'The client did not provide an email.'
+          ? ` ${message}`
+          : ` Confirmation email was not sent: ${message}`
       }
       const to = formatRecipientList(emailRes.data?.recipients)
       return to

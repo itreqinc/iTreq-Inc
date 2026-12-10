@@ -1,3 +1,5 @@
+import { isOfficePlaceholderEmail } from './portalInvite'
+
 function normEmail(value) {
   const text = String(value ?? '').trim()
   return text ? text.toLowerCase() : ''
@@ -24,12 +26,13 @@ export function clientCommunicationEmails(client) {
   return out
 }
 
-/** Recipients already placed on a document model, or derived from a client. */
+/** Client addresses that can receive documents — never the office placeholder inbox. */
 export function documentRecipients(client) {
-  if (Array.isArray(client?.communicationEmails) && client.communicationEmails.length) {
-    return client.communicationEmails
-  }
-  return clientCommunicationEmails(client)
+  const raw =
+    Array.isArray(client?.communicationEmails) && client.communicationEmails.length
+      ? client.communicationEmails
+      : clientCommunicationEmails(client)
+  return raw.filter((email) => email && !isOfficePlaceholderEmail(email))
 }
 
 export function formatRecipientList(emails) {

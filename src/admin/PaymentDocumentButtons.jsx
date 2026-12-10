@@ -68,7 +68,7 @@ export function usePaymentDocumentActions({
     const { model } = preview.data
     const recipients = documentRecipients(model.client)
     if (!recipients.length) {
-      showError('This client has no email address on file. Update the client record first.')
+      showError('The client did not provide an email.')
       return
     }
 
