@@ -7,6 +7,13 @@ function normEmail(value) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/**
+ * TEMP: allow document / payment emails to the office placeholder inbox so we
+ * can preview the real message. Flip back to `false` when done testing.
+ * Must stay in sync with supabase/functions/ops/handlers.ts.
+ */
+export const TEMP_ALLOW_OFFICE_PLACEHOLDER_DOCUMENT_EMAIL = true
+
 /** Individuals: login + 1 extra. Companies: unlimited extras. */
 export const MAX_INDIVIDUAL_EXTRA_EMAILS = 1
 
@@ -32,7 +39,11 @@ export function documentRecipients(client) {
     Array.isArray(client?.communicationEmails) && client.communicationEmails.length
       ? client.communicationEmails
       : clientCommunicationEmails(client)
-  return raw.filter((email) => email && !isOfficePlaceholderEmail(email))
+  return raw.filter(
+    (email) =>
+      email &&
+      (TEMP_ALLOW_OFFICE_PLACEHOLDER_DOCUMENT_EMAIL || !isOfficePlaceholderEmail(email)),
+  )
 }
 
 export function formatRecipientList(emails) {
