@@ -1648,6 +1648,14 @@ handlers.update_client_opening_balance = async ({ user, sb }, args) => {
     .select()
     .single()
   if (error) throw mapDbError(error)
+
+  // Keep B/F→invoice adjustment payments on the same as-of date.
+  const { error: syncErr } = await sb.rpc('sync_opening_credit_payment_dates', {
+    p_client_id: id,
+    p_as_of: dateRaw,
+  })
+  if (syncErr) throw mapDbError(syncErr)
+
   return data
 }
 
@@ -2744,11 +2752,26 @@ handlers.delete_invoice = async ({ user, sb }, args) => {
   const status = String(existing.status)
   if (status === 'draft') {
     // Monthly-fee auto-alloc may have reserved a payment on the draft — release it.
+    // Also drop orphaned B/F credit applications so remaining credit returns.
+    const { data: payRows, error: payIdsErr } = await sb
+      .from('payment_allocations')
+      .select('payment_id')
+      .eq('invoice_id', id)
+    if (payIdsErr) throw mapDbError(payIdsErr)
+    const payIds = [
+      ...new Set((payRows || []).map((r) => (r as { payment_id?: string }).payment_id).filter(Boolean)),
+    ]
     const { error: allocErr } = await sb
       .from('payment_allocations')
       .delete()
       .eq('invoice_id', id)
     if (allocErr) throw mapDbError(allocErr)
+    if (payIds.length) {
+      const { error: releaseErr } = await sb.rpc('release_orphaned_opening_credit_payments', {
+        p_payment_ids: payIds,
+      })
+      if (releaseErr) throw mapDbError(releaseErr)
+    }
   } else if (status === 'void') {
     const { count, error: cErr } = await sb
       .from('payment_allocations')

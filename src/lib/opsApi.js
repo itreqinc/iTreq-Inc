@@ -587,6 +587,14 @@ const directOpsApi = {
       .select()
       .single()
     if (error) return mapError(error)
+
+    // Keep B/F→invoice adjustment payments on the same as-of date.
+    const { error: syncErr } = await supabase.rpc('sync_opening_credit_payment_dates', {
+      p_client_id: id,
+      p_as_of: dateRaw,
+    })
+    if (syncErr) return mapError(syncErr)
+
     return { data, error: null }
   },
 
@@ -2088,11 +2096,25 @@ const directOpsApi = {
     const status = String(existing.data.status)
     if (status === 'draft') {
       // Monthly-fee auto-alloc may have reserved a payment on the draft — release it.
+      // Also drop orphaned B/F credit applications so remaining credit returns.
+      const { data: payRows, error: payIdsErr } = await supabase
+        .from('payment_allocations')
+        .select('payment_id')
+        .eq('invoice_id', id)
+      if (payIdsErr) return mapError(payIdsErr)
+      const payIds = [...new Set((payRows || []).map((r) => r.payment_id).filter(Boolean))]
       const { error: allocErr } = await supabase
         .from('payment_allocations')
         .delete()
         .eq('invoice_id', id)
       if (allocErr) return mapError(allocErr)
+      if (payIds.length) {
+        const { error: releaseErr } = await supabase.rpc(
+          'release_orphaned_opening_credit_payments',
+          { p_payment_ids: payIds },
+        )
+        if (releaseErr) return mapError(releaseErr)
+      }
     } else if (status === 'void') {
       const { count, error: cErr } = await supabase
         .from('payment_allocations')
