@@ -49,9 +49,9 @@ import { adminBtnDanger,
   adminColSecondary,
   adminColAction,
   adminCellPad,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 function snapshotQuotationForm(form) {
   return JSON.stringify({
@@ -517,19 +517,18 @@ export default function QuotationsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">Quotations</h1>
           <p className="mt-1 text-sm text-ink-300">
             Estimates for clients before the actual installation. Converting this quotation creates a draft invoice (stock levels drops only when that
             invoice is issued).
           </p>
-        </div>
-      </div>
-
-      {!showForm ? (
-        <div className={adminPageActionFloat}>
+        </>
+      }
+      actions={
+        !showForm ? (
           <button
             type="button"
             onClick={startNew}
@@ -537,9 +536,9 @@ export default function QuotationsPage() {
           >
             New quotation
           </button>
-        </div>
-      ) : null}
-
+        ) : null
+      }
+    >
       {showForm ? (
         <form
           ref={formRef}
@@ -846,6 +845,6 @@ export default function QuotationsPage() {
         </table>
         <ListPagination list={quotePage} />
       </DateRangeFilter>
-    </div>
+    </AdminPageLayout>
   )
 }

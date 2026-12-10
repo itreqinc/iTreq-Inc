@@ -30,10 +30,10 @@ import {
   adminTableShellSmClass,
   adminTableClass,
   adminColSecondary,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
   adminCellPad,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10)
@@ -440,23 +440,21 @@ export default function StockPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">Stock</h1>
           <p className="mt-1 text-sm text-ink-300">
             On-hand levels, purchase orders (money out for stock), and deliveries that bump counts.
           </p>
-        </div>
-        {view !== 'list' ? (
+        </>
+      }
+      actions={
+        view !== 'list' ? (
           <button type="button" onClick={backToList} className={adminBtnSecondary}>
             Back to stock
           </button>
-        ) : null}
-      </div>
-
-      {view === 'list' ? (
-        <div className={adminPageActionFloat}>
+        ) : (
           <button
             type="button"
             onClick={startNewPo}
@@ -464,9 +462,9 @@ export default function StockPage() {
           >
             New purchase order
           </button>
-        </div>
-      ) : null}
-
+        )
+      }
+    >
       {view === 'list' ? (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -1111,6 +1109,6 @@ export default function StockPage() {
           ) : null}
         </div>
       ) : null}
-    </div>
+    </AdminPageLayout>
   )
 }

@@ -24,9 +24,9 @@ import {
   adminColSecondary,
   adminColAction,
   adminCellPad,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 const STATUS_LABELS = {
   new: 'New',
@@ -252,18 +252,17 @@ export default function LeadsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">Leads</h1>
           <p className="mt-1 text-sm text-ink-300">
             Website enquiries — quote them, convert to a client, or dismiss.
           </p>
-        </div>
-      </div>
-
-      {!showForm ? (
-        <div className={adminPageActionFloat}>
+        </>
+      }
+      actions={
+        !showForm ? (
           <button
             type="button"
             onClick={startNew}
@@ -271,9 +270,9 @@ export default function LeadsPage() {
           >
             Add lead
           </button>
-        </div>
-      ) : null}
-
+        ) : null
+      }
+    >
       {showForm ? (
         <form
           ref={formRef}
@@ -528,6 +527,6 @@ export default function LeadsPage() {
         </table>
         <ListPagination list={leadPage} />
       </div>
-    </div>
+    </AdminPageLayout>
   )
 }

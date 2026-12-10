@@ -23,9 +23,9 @@ import {
   adminBtnSecondary,
   adminFieldClass,
   formatPula,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 function emptyItem() {
   return { name: '', blurb: '', active: true, sort_order: 0 }
@@ -281,20 +281,19 @@ export default function TrackingCatalogPage() {
   const readOnly = !canManage
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">What clients request</h1>
           <p className="mt-1 text-sm text-ink-300">
             {canManage
               ? 'Categories clients pick on the portal. Each maps to a bundle of SKUs (tracker + monthly fee) that become quote and invoice lines.'
               : 'View-only. See what clients can request on the portal and which SKUs each category maps to.'}
           </p>
-        </div>
-      </div>
-
-      {canManage ? (
-        <div className={adminPageActionFloat}>
+        </>
+      }
+      actions={
+        canManage ? (
           <button
             type="button"
             onClick={startNew}
@@ -302,9 +301,9 @@ export default function TrackingCatalogPage() {
           >
             New item
           </button>
-        </div>
-      ) : null}
-
+        ) : null
+      }
+    >
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-ink-900/90 p-4">
           <p className="text-xs uppercase tracking-wider text-ink-400">Catalog items</p>
@@ -621,6 +620,6 @@ export default function TrackingCatalogPage() {
           </form>
         ) : null}
       </div>
-    </div>
+    </AdminPageLayout>
   )
 }

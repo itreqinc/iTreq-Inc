@@ -82,9 +82,9 @@ import { adminBtnDanger,
   adminTableClass,
   adminColSecondary,
   adminColAction,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 const INVOICE_STATUS_OPTIONS = [
   { value: 'draft', label: 'Draft' },
@@ -1382,57 +1382,60 @@ export default function InvoicesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-white">Invoices</h1>
-        <p className="mt-1 text-sm text-ink-300">
-          {listView === 'opening'
-            ? 'Brought-forward balances from the previous system — record payments or apply credit to invoices.'
-            : 'Issued to confirm a sale — that deducts stock levels. Void restores stock levels where applicable.'}
-        </p>
-      </div>
-
-      <div className={adminPageActionFloat}>
-        <div
-          className={`inline-flex rounded-xl border border-white/10 bg-ink-900/90 p-0.5 ${adminPageActionFloatBtn}`}
-        >
-          <button
-            type="button"
-            onClick={() => setListView('invoices')}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-              listView === 'invoices'
-                ? 'bg-white/10 text-white'
-                : 'text-ink-400 hover:text-ink-200'
-            }`}
+    <AdminPageLayout
+      heading={
+        <>
+          <h1 className="font-display text-2xl font-bold text-white">Invoices</h1>
+          <p className="mt-1 text-sm text-ink-300">
+            {listView === 'opening'
+              ? 'Brought-forward balances from the previous system — record payments or apply credit to invoices.'
+              : 'Issued to confirm a sale — that deducts stock levels. Void restores stock levels where applicable.'}
+          </p>
+        </>
+      }
+      actions={
+        <>
+          <div
+            className={`inline-flex rounded-xl border border-white/10 bg-ink-900/90 p-0.5 ${adminPageActionFloatBtn}`}
           >
-            Invoices
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setListView('opening')
-              setShowForm(false)
-            }}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-              listView === 'opening'
-                ? 'bg-white/10 text-white'
-                : 'text-ink-400 hover:text-ink-200'
-            }`}
-          >
-            Brought forward
-          </button>
-        </div>
-        {!showForm && listView !== 'opening' ? (
-          <button
-            type="button"
-            onClick={startNew}
-            className={`${adminBtnPrimary} ${adminPageActionFloatBtn}`}
-          >
-            New invoice
-          </button>
-        ) : null}
-      </div>
-
+            <button
+              type="button"
+              onClick={() => setListView('invoices')}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                listView === 'invoices'
+                  ? 'bg-white/10 text-white'
+                  : 'text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              Invoices
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setListView('opening')
+                setShowForm(false)
+              }}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                listView === 'opening'
+                  ? 'bg-white/10 text-white'
+                  : 'text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              Brought forward
+            </button>
+          </div>
+          {!showForm && listView !== 'opening' ? (
+            <button
+              type="button"
+              onClick={startNew}
+              className={`${adminBtnPrimary} ${adminPageActionFloatBtn}`}
+            >
+              New invoice
+            </button>
+          ) : null}
+        </>
+      }
+    >
       {listView === 'opening' ? (
         <OpeningBalancesPanel ownClientId={ownClientId} />
       ) : null}
@@ -1862,6 +1865,6 @@ export default function InvoicesPage() {
         <ListPagination list={invoicePage} />
       </DateRangeFilter>
       ) : null}
-    </div>
+    </AdminPageLayout>
   )
 }

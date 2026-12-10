@@ -25,9 +25,9 @@ import {
   clickableDocClass,
   clickableRowClass,
   formatPula,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 function toDatetimeLocalValue(iso) {
   if (!iso) return ''
@@ -699,9 +699,9 @@ export default function StaffPage() {
   const editingSelf = Boolean(form.user_id && form.user_id === currentUser?.id)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">Staff</h1>
           <p className="mt-1 text-sm text-ink-300">
             Manage employees, remuneration, benefits, and advances.
@@ -712,37 +712,38 @@ export default function StaffPage() {
               </>
             ) : null}
           </p>
-        </div>
-      </div>
-
-      {!showForm ? (
-        <div className={adminPageActionFloat}>
-          <button
-            type="button"
-            disabled={payBusy}
-            onClick={runPayroll}
-            className={`${adminBtnSecondary} ${adminPageActionFloatBtn}`}
-          >
-            {payBusy ? 'Posting…' : 'Run payroll'}
-          </button>
-          <button
-            type="button"
-            disabled={payBusy}
-            onClick={reverseLatestPayroll}
-            className={`${adminBtnDanger} ${adminPageActionFloatBtn}`}
-          >
-            {payBusy ? 'Working…' : 'Reverse latest payroll'}
-          </button>
-          <button
-            type="button"
-            onClick={startNew}
-            className={`${adminBtnPrimary} ${adminPageActionFloatBtn}`}
-          >
-            Add staff
-          </button>
-        </div>
-      ) : null}
-
+        </>
+      }
+      actions={
+        !showForm ? (
+          <>
+            <button
+              type="button"
+              disabled={payBusy}
+              onClick={runPayroll}
+              className={`${adminBtnSecondary} ${adminPageActionFloatBtn}`}
+            >
+              {payBusy ? 'Posting…' : 'Run payroll'}
+            </button>
+            <button
+              type="button"
+              disabled={payBusy}
+              onClick={reverseLatestPayroll}
+              className={`${adminBtnDanger} ${adminPageActionFloatBtn}`}
+            >
+              {payBusy ? 'Working…' : 'Reverse latest payroll'}
+            </button>
+            <button
+              type="button"
+              onClick={startNew}
+              className={`${adminBtnPrimary} ${adminPageActionFloatBtn}`}
+            >
+              Add staff
+            </button>
+          </>
+        ) : null
+      }
+    >
       {showForm ? (
         <form
           onSubmit={saveStaff}
@@ -1325,7 +1326,7 @@ export default function StaffPage() {
       </div>
 
       <StaffPayslipsPanel userId={selectedId} />
-    </div>
+    </AdminPageLayout>
   )
 }
 

@@ -27,7 +27,6 @@ import {
   adminBtnDanger,
   adminBtnPrimary,
   adminBtnSecondary,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
   adminFieldClass,
   adminTableClass,
@@ -40,6 +39,7 @@ import {
   formatPula,
 } from '../ui'
 import { AdminIconAction } from '../AdminIconAction'
+import { AdminPageLayout } from '../AdminPageLayout'
 import { SearchableSelect } from '../SearchableSelect'
 
 function sortExpenseRows(list, dateSort) {
@@ -795,18 +795,17 @@ export default function ExpensesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">Expenses</h1>
           <p className="mt-1 text-sm text-ink-300">
             Day-to-day operating costs (fuel, rent, airtime, etc.). Stock purchases stay on Stock.
           </p>
-        </div>
-      </div>
-
-      {!showForm ? (
-        <div className={adminPageActionFloat}>
+        </>
+      }
+      actions={
+        !showForm ? (
           <button
             type="button"
             onClick={startNew}
@@ -814,9 +813,9 @@ export default function ExpensesPage() {
           >
             Record expense
           </button>
-        </div>
-      ) : null}
-
+        ) : null
+      }
+    >
       {showForm && !editingId ? renderExpenseForm({ variant: 'panel' }) : null}
 
       <DateRangeFilter
@@ -970,6 +969,6 @@ export default function ExpensesPage() {
         ) : null}
         <ListPagination list={expensePage} />
       </DateRangeFilter>
-    </div>
+    </AdminPageLayout>
   )
 }

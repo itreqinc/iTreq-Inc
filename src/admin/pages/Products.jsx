@@ -25,9 +25,9 @@ import { adminBtnPrimary,
   adminTableShellClass,
   adminTableClass,
   adminColSecondary,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 const emptyNewProduct = {
   sku: '',
@@ -329,20 +329,19 @@ export default function ProductsPage() {
     (canManage ? 6 : 5) + (showTypeColumn ? 1 : 0) + (showUsedInColumn ? 1 : 0)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">SKUs &amp; pricing</h1>
           <p className="mt-1 text-sm text-ink-300">
             {canManage
               ? 'Internal product codes, prices, and stock rules. Clients never see these — they pick categories on the client catalog.'
               : 'View-only. These SKUs and prices are used when building quotes and invoices.'}
           </p>
-        </div>
-      </div>
-
-      {canManage && !showNew ? (
-        <div className={adminPageActionFloat}>
+        </>
+      }
+      actions={
+        canManage && !showNew ? (
           <button
             type="button"
             onClick={() => startNew()}
@@ -350,9 +349,9 @@ export default function ProductsPage() {
           >
             New SKU
           </button>
-        </div>
-      ) : null}
-
+        ) : null
+      }
+    >
       <CatalogExplainer>
         <p>
           <strong className="text-ink-100">Hardware trackers</strong> deduct from stock when an
@@ -658,6 +657,6 @@ export default function ProductsPage() {
         </table>
         <ListPagination list={productPage} />
       </div>
-    </div>
+    </AdminPageLayout>
   )
 }

@@ -52,9 +52,9 @@ import {
   clickableDocClass,
   clickableRowClass,
   formatPula,
-  adminPageActionFloat,
   adminPageActionFloatBtn,
 } from '../ui'
+import { AdminPageLayout } from '../AdminPageLayout'
 
 const PAYMENT_METHOD_OPTIONS = [
   ...PAYMENT_METHODS.map((method) => ({ value: method.value, label: method.label })),
@@ -801,9 +801,9 @@ export default function PaymentsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <AdminPageLayout
+      heading={
+        <>
           <h1 className="font-display text-2xl font-bold text-white">Payments</h1>
           <p className="mt-1 text-sm text-ink-300">
             {listView === 'adjustments'
@@ -812,11 +812,10 @@ export default function PaymentsPage() {
                 ? 'All receipts and adjustments. Collected income counts payments only.'
                 : 'Enter the amount received, then tick the invoices to pay. Funds are allocated automatically; anything left stays on the client’s account.'}
           </p>
-        </div>
-      </div>
-
-      {!showForm && listView !== 'adjustments' ? (
-        <div className={adminPageActionFloat}>
+        </>
+      }
+      actions={
+        !showForm && listView !== 'adjustments' ? (
           <button
             type="button"
             onClick={startNew}
@@ -824,9 +823,9 @@ export default function PaymentsPage() {
           >
             Record payment
           </button>
-        </div>
-      ) : null}
-
+        ) : null
+      }
+    >
       {showForm ? (
         <form
           ref={formRef}
@@ -1302,6 +1301,6 @@ export default function PaymentsPage() {
         </table>
         <ListPagination list={paymentPage} />
       </DateRangeFilter>
-    </div>
+    </AdminPageLayout>
   )
 }
