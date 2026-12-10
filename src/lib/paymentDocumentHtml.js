@@ -165,22 +165,17 @@ const PRINT_STYLES = `
     flex-direction: column;
     min-height: inherit;
   }
+  /* Watermark is a CSS background on .lines-stage (inline url) — email clients
+     drop position:absolute on <img>, which used to shove content down. */
   .lines-watermark {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    height: 100%;
-    width: auto;
-    max-width: 92%;
-    transform: translateX(-50%);
-    object-fit: contain;
-    object-position: center center;
-    opacity: 0.18;
-    mix-blend-mode: screen;
-    pointer-events: none;
-    z-index: 0;
-    user-select: none;
+    display: none;
+  }
+  table.alloc,
+  table.totals,
+  .notes,
+  .thanks {
+    position: relative;
+    z-index: 1;
   }
   .toolbar {
     max-width: 182mm;
@@ -453,13 +448,11 @@ function renderPaymentBody(model) {
         <span class="value">${escapeHtml(formatDocMoney(model.amount, model.currency))}</span>
       </div>
 
-      <div class="lines-stage">
+      <div
+        class="lines-stage"
+        style="background-image:linear-gradient(rgba(255,255,255,0.82),rgba(255,255,255,0.82)),url('${escapeHtml(model.watermarkUrl)}');background-repeat:no-repeat;background-position:center;background-size:cover,contain;"
+      >
       <div class="lines-stage-inner">
-        <img
-          class="lines-watermark"
-          src="${escapeHtml(model.watermarkUrl)}"
-          alt=""
-        />
       <table class="alloc">
         <thead>
           <tr>
@@ -534,9 +527,16 @@ export function buildPaymentDocumentPrintPage(model, { editUrl } = {}) {
 }
 
 export function buildPaymentDocumentEmailHtml(model) {
+  // Email clients ignore absolute positioning and flex page-fill; keep the
+  // watermark as a background and collapse the print-only tall stage.
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /><style>${PRINT_STYLES} .toolbar { display: none; }</style></head>
+<head><meta charset="utf-8" /><style>${PRINT_STYLES}
+.toolbar { display: none; }
+.doc { min-height: 0; display: block; }
+.lines-stage { flex: none; min-height: 0; }
+.lines-stage-inner { flex: none; min-height: 0; }
+</style></head>
 <body>${renderPaymentBody(model)}</body>
 </html>`
 }
