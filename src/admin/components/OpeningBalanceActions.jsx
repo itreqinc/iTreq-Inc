@@ -320,7 +320,17 @@ export function useOpeningBalanceActions({ onDone } = {}) {
   }
 
   function selectAllInvoices() {
-    setSelectedInvoiceIds(openInvoices.map((i) => i.id))
+    // Tick invoices in list order until brought-forward credit is used up.
+    const credit = Math.abs(clientOpeningRemaining(invoiceTarget))
+    let left = credit
+    const ids = []
+    for (const inv of openInvoices) {
+      const due = invoiceBalanceDue(inv)
+      if (due <= 0.001 || left <= 0.001) continue
+      ids.push(inv.id)
+      left = Math.round((left - Math.min(due, left)) * 100) / 100
+    }
+    setSelectedInvoiceIds(ids)
   }
 
   const dialogs = (
@@ -398,13 +408,22 @@ export function useOpeningBalanceActions({ onDone } = {}) {
                 const due = invoiceBalanceDue(inv)
                 const checked = selectedInvoiceIds.includes(inv.id)
                 const applied = invoiceAllocations.allocations.find((a) => a.invoice_id === inv.id)
+                const creditExhausted = (invoiceAllocations.unused || 0) <= 0.001
+                const checkboxDisabled = !checked && creditExhausted
                 return (
                   <li key={inv.id}>
-                    <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 hover:bg-white/[0.04]">
+                    <label
+                      className={`flex items-start gap-3 rounded-lg px-2 py-2 ${
+                        checkboxDisabled
+                          ? 'cursor-not-allowed opacity-50'
+                          : 'cursor-pointer hover:bg-white/[0.04]'
+                      }`}
+                    >
                       <input
                         type="checkbox"
-                        className="mt-1"
+                        className="mt-1 h-4 w-4 rounded border-white/30 bg-ink-950 text-brand-500 focus:ring-brand-500/40 disabled:cursor-not-allowed"
                         checked={checked}
+                        disabled={checkboxDisabled}
                         onChange={() => toggleInvoice(inv.id)}
                       />
                       <span className="min-w-0 flex-1">
@@ -413,7 +432,11 @@ export function useOpeningBalanceActions({ onDone } = {}) {
                         </span>
                         <span className="block text-xs text-ink-400">
                           Due {formatPula(due)}
-                          {applied ? ` · applying ${formatPula(applied.amount)}` : ''}
+                          {applied
+                            ? ` · applying ${formatPula(applied.amount)}`
+                            : checkboxDisabled
+                              ? ' · No credit left to allocate'
+                              : ''}
                         </span>
                       </span>
                     </label>
