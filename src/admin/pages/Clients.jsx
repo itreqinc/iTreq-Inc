@@ -323,23 +323,22 @@ export default function ClientsPage() {
     )
   }, [view, setParams])
 
-  // Restore focus when returning from Payments / Invoices.
+  // Restore Accounts focus when the URL lands on ?view=accounts (e.g. return
+  // from Payments / Invoices). Do not depend on selectedId — clearing selection
+  // while leaving Accounts would re-fire this with a stale view=accounts param
+  // and bounce the user back.
   useEffect(() => {
     if (params.get('view') !== 'accounts') return
     setView('accounts')
     const returnedId = takeClientsReturn()
     if (!returnedId) return
     rememberAccountsSelected(returnedId)
-    if (returnedId === selectedId) {
-      pendingAccountFocusRef.current = returnedId
-      return
-    }
+    pendingAccountFocusRef.current = returnedId
     setSelectedId(returnedId)
     setShowForm(false)
     setViewId(null)
     setSearchQuery('')
-    pendingAccountFocusRef.current = returnedId
-  }, [params, selectedId])
+  }, [params])
 
   // Remember selected client for refresh (not in the URL).
   useEffect(() => {
