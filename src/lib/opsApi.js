@@ -2251,7 +2251,14 @@ const directOpsApi = {
   },
 
   async sendBillingDocumentEmail(documentType, id) {
-    const bundleRes = await this.getBillingDocumentBundle(documentType, id)
+    // Edge proxy would hit a plain-text stub — assemble the HTML receipt here,
+    // then post through send-billing-document (same as print/email buttons).
+    const bundleRes = useOpsEdge()
+      ? postProcessOpsResult(
+          'getBillingDocumentBundle',
+          await callOps('get_billing_document_bundle', [documentType, id]),
+        )
+      : await this.getBillingDocumentBundle(documentType, id)
     if (bundleRes.error) return bundleRes
 
     const { model, emailHtml, plainText } = bundleRes.data
@@ -2447,7 +2454,14 @@ const directOpsApi = {
   },
 
   async sendPaymentDocumentEmail(id) {
-    const bundleRes = await this.getPaymentDocumentBundle(id)
+    // Edge proxy would hit a plain-text stub — assemble the HTML receipt here,
+    // then post through send-billing-document (same as print/email buttons).
+    const bundleRes = useOpsEdge()
+      ? postProcessOpsResult(
+          'getPaymentDocumentBundle',
+          await callOps('get_payment_document_bundle', [id]),
+        )
+      : await this.getPaymentDocumentBundle(id)
     if (bundleRes.error) return bundleRes
 
     const { model, emailHtml, plainText } = bundleRes.data
@@ -4196,6 +4210,12 @@ async function callOps(action, args) {
   return { data: data?.data, error: null }
 }
 
+/** Builds HTML in the browser, then emails via send-billing-document (not ops stubs). */
+const CLIENT_HTML_EMAIL_METHODS = new Set([
+  'sendBillingDocumentEmail',
+  'sendPaymentDocumentEmail',
+])
+
 function createOpsApiProxy(target) {
   return new Proxy(target, {
     get(obj, prop, receiver) {
@@ -4203,10 +4223,10 @@ function createOpsApiProxy(target) {
       if (typeof value !== 'function' || String(prop).startsWith('_') || prop === 'invoke') {
         return typeof value === 'function' ? value.bind(obj) : value
       }
-      if (!useOpsEdge()) {
+      const key = String(prop)
+      if (!useOpsEdge() || CLIENT_HTML_EMAIL_METHODS.has(key)) {
         return value.bind(obj)
       }
-      const key = String(prop)
       return async (...args) => {
         const res = await callOps(camelToAction(key), args)
         return postProcessOpsResult(key, res)
