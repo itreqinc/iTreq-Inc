@@ -1,6 +1,7 @@
 import {
   Fragment,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -164,7 +165,10 @@ export default function ClientsPage() {
   const pendingAccountFocusRef = useRef(initialAccountId)
   const profileRef = useRef(null)
 
-  /** Keep the selected client as the 3rd visible row in the accounts list. */
+  /**
+   * Keep the selected client as the 3rd visible row inside the accounts client
+   * list only — never scroll the page (refresh must land at the normal top).
+   */
   function scrollAccountsClientToThird(clientId) {
     if (!clientId) return
     const nodes = document.querySelectorAll(`[data-accounts-client="${clientId}"]`)
@@ -178,38 +182,23 @@ export default function ClientsPage() {
     if (!el) return
 
     const listRoot = el.closest('[data-accounts-client-list]')
-    let container = null
-    let node = listRoot
-    while (node && node !== document.body) {
-      const { overflowY } = window.getComputedStyle(node)
-      const scrolls = overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay'
-      if (scrolls && node.clientHeight > 0 && node.scrollHeight > node.clientHeight + 1) {
-        container = node
-        break
-      }
-      node = node.parentElement
+    if (!listRoot) return
+
+    const { overflowY } = window.getComputedStyle(listRoot)
+    const scrolls = overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay'
+    if (!scrolls || listRoot.clientHeight <= 0 || listRoot.scrollHeight <= listRoot.clientHeight + 1) {
+      return
     }
 
     const rowH = el.getBoundingClientRect().height || 40
     const gapAbove = 2 * rowH // two rows above → selected is 3rd
-
-    if (container) {
-      const header =
-        listRoot?.querySelector('[data-accounts-client-list-header]') ||
-        container.querySelector('[data-accounts-client-list-header]')
-      const headerH = header?.offsetHeight || 0
-      const cRect = container.getBoundingClientRect()
-      const eRect = el.getBoundingClientRect()
-      const elTopInContent = eRect.top - cRect.top + container.scrollTop
-      const target = Math.max(0, elTopInContent - headerH - gapAbove)
-      container.scrollTo({ top: target, behavior: 'smooth' })
-      return
-    }
-
-    // Mobile / short lists: park selection ~3rd from the viewport top.
+    const header = listRoot.querySelector('[data-accounts-client-list-header]')
+    const headerH = header?.offsetHeight || 0
+    const cRect = listRoot.getBoundingClientRect()
     const eRect = el.getBoundingClientRect()
-    const target = Math.max(0, window.scrollY + eRect.top - gapAbove - 8)
-    window.scrollTo({ top: target, behavior: 'smooth' })
+    const elTopInContent = eRect.top - cRect.top + listRoot.scrollTop
+    const target = Math.max(0, elTopInContent - headerH - gapAbove)
+    listRoot.scrollTo({ top: target, behavior: 'auto' })
   }
 
   const [printingStmt, setPrintingStmt] = useState(false)
@@ -226,6 +215,8 @@ export default function ClientsPage() {
   const [showAllTx, setShowAllTx] = useState(false)
   const [txDateSort, setTxDateSort] = useState('asc') // asc = oldest first (statement order)
   const [searchQuery, setSearchQuery] = useState('')
+  // Keep the input snappy; defer the heavy filter/list re-render while typing.
+  const deferredSearchQuery = useDeferredValue(searchQuery)
   const [txFrom, setTxFrom, txTo, setTxTo] = usePersistedDateRange(
     'admin.clients.accounts.all',
     { defaultFrom: '', defaultTo: '' },
@@ -233,7 +224,7 @@ export default function ClientsPage() {
   const txRangeBackwards = dateRangeIsBackwards(txFrom, txTo)
 
   const filteredClients = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
+    const q = deferredSearchQuery.trim().toLowerCase()
     if (!q) return clients
     return clients.filter((c) => {
       const hay = [
@@ -252,10 +243,10 @@ export default function ClientsPage() {
         .join(' ')
       return hay.includes(q)
     })
-  }, [clients, searchQuery])
+  }, [clients, deferredSearchQuery])
 
   const clientList = useListPagination(filteredClients, {
-    resetKey: `${view}|${searchQuery}|${showAllClients}`,
+    resetKey: `${view}|${deferredSearchQuery}|${showAllClients}`,
     focusId: highlightId || (view === 'accounts' ? selectedId : null),
   })
 
@@ -346,10 +337,9 @@ export default function ClientsPage() {
     if (selectedId) rememberAccountsSelected(selectedId)
   }, [view, selectedId])
 
-  // Keep the selected accounts client visible as the 3rd row in the list.
+  // Park selection as the 3rd row only when selection itself changes — never on search.
   useEffect(() => {
     if (view !== 'accounts' || loading || !selectedId) return
-    if (!filteredClients.some((c) => c.id === selectedId)) return
 
     const isPendingReturn = pendingAccountFocusRef.current === selectedId
     if (isPendingReturn) {
@@ -371,7 +361,7 @@ export default function ClientsPage() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [view, loading, selectedId, filteredClients, highlightRow])
+  }, [view, loading, selectedId, highlightRow])
 
   useEffect(() => {
     if (view !== 'accounts' || !selectedId) {
@@ -455,12 +445,10 @@ export default function ClientsPage() {
       }
       return
     }
-    if (!filteredClients.length) {
-      if (selectedId) setSelectedId(null)
-      return
-    }
-    if (!selectedId || !filteredClients.some((c) => c.id === selectedId)) {
-      setSelectedId(filteredClients[0]?.id || null)
+    // Only auto-pick when nothing is selected yet. Do not jump to the first
+    // match while typing — that reloads the ledger and jerks the mobile list.
+    if (!selectedId && filteredClients.length) {
+      setSelectedId(filteredClients[0].id)
     }
   }, [view, filteredClients, selectedId, loading])
 
@@ -2056,10 +2044,10 @@ export default function ClientsPage() {
             )}
           </div>
 
-          {/* Desktop: client list + detail pane (grows with ledger; no fixed 70vh clip) */}
+          {/* Desktop: client list scrolls on its own; detail pane can grow with the ledger */}
           <aside
             data-accounts-client-list
-            className="admin-scroll accounts-client-scroll hidden min-h-0 overflow-y-auto border-b border-white/10 lg:block lg:min-h-full lg:border-b-0"
+            className="admin-scroll accounts-client-scroll hidden min-h-0 max-h-[70vh] overflow-y-auto border-b border-white/10 lg:block lg:border-b-0"
           >
             <div
               data-accounts-client-list-header
