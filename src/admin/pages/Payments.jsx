@@ -23,7 +23,7 @@ import { useOwnClientGuard } from '../hooks/useOwnClientGuard'
 import { useScrollAndHighlight } from '../hooks/useScrollAndHighlight'
 import { usePersistedDateRange } from '../../hooks/usePersistedDateRange'
 import { PaymentDocumentButtons } from '../PaymentDocumentButtons'
-import { formatRecipientList } from '../../lib/clientEmails'
+import { documentRecipients, formatRecipientList } from '../../lib/clientEmails'
 import {
   openPaymentDocumentPrintWindow,
   fillPaymentDocumentPrintWindow,
@@ -37,7 +37,7 @@ import { monthlyFeePaymentReference } from '../../lib/invoiceDates'
 import { ClientSelect } from '../ClientSelect'
 import { ListLookupFilters } from '../ListLookupFilters'
 import { clientSearchParts, clientsForLookup, matchesListQuery } from '../../lib/listLookup'
-import { AdminIconAction } from '../AdminIconAction'
+import { ActionsMenu } from '../ActionsMenu'
 import { CornerHintIcon } from '../components/CornerHintIcon'
 import {
   adminBtnDanger,
@@ -46,7 +46,6 @@ import {
   adminFieldClass,
   adminTableClass,
   adminColSecondary,
-  adminColAction,
   adminCellPad,
   activateRowKey,
   clickableDocClass,
@@ -554,6 +553,68 @@ export default function PaymentsPage() {
     }
     const result = fillPaymentDocumentPrintWindow(win, data.model)
     if (!result.ok) showError(result.message)
+  }
+
+  async function emailSavedPayment(id) {
+    if (!id || saving) return
+    setSaving(true)
+    const preview = await opsApi.getPaymentDocumentBundle(id)
+    setSaving(false)
+    if (preview.error) {
+      showError(preview.error.message)
+      return
+    }
+    const recipients = documentRecipients(preview.data.model.client)
+    if (!recipients.length) {
+      showError('The client did not provide an email.')
+      return
+    }
+    const ok = await confirm({
+      title: 'Email payment receipt to client?',
+      message: `A copy will be sent to ${formatRecipientList(recipients)}.`,
+      confirmLabel: 'Send email',
+    })
+    if (!ok) return
+    setSaving(true)
+    const { error } = await opsApi.sendPaymentDocumentEmail(id)
+    setSaving(false)
+    if (error) {
+      showError(error.message)
+      return
+    }
+    showSuccess(`Email sent to ${formatRecipientList(recipients)}.`)
+  }
+
+  function paymentListMenuItems(row) {
+    const open = () => startEdit(row)
+    const busy = saving
+    return [
+      {
+        label: 'Open payment',
+        icon: 'eye',
+        disabled: busy,
+        onClick: open,
+      },
+      {
+        label: 'Print / Save PDF',
+        icon: 'print',
+        disabled: busy,
+        onClick: () => printSavedPayment(row.id),
+      },
+      {
+        label: 'Email to client',
+        icon: 'mail',
+        disabled: busy,
+        onClick: () => emailSavedPayment(row.id),
+      },
+      {
+        label: 'Delete payment',
+        icon: 'trash',
+        tone: 'danger',
+        disabled: busy,
+        onClick: () => handleDelete(row),
+      },
+    ]
   }
 
   const { allocations, remaining } = useMemo(
@@ -1192,7 +1253,7 @@ export default function PaymentsPage() {
               <th className={`${adminCellPad} ${adminColSecondary}`}>Method</th>
               <th className={`${adminCellPad} ${adminColSecondary}`}>Reference</th>
               <th className={`${adminCellPad} w-[4.75rem] text-right sm:w-auto sm:text-left`}>Amount</th>
-              <th className={`${adminCellPad} ${adminColAction}`} />
+              <th className={`${adminCellPad} w-10`} />
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -1267,31 +1328,15 @@ export default function PaymentsPage() {
                     </span>
                   </td>
                   <td
-                    className={`${adminCellPad} text-right ${adminColAction}`}
+                    className={`${adminCellPad} text-right`}
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
-                    <div className="inline-flex items-center justify-end gap-0.5">
-                      <AdminIconAction
-                        label="Print"
-                        icon="print"
-                        disabled={saving}
-                        onClick={() => printSavedPayment(row.id)}
-                      />
-                      <AdminIconAction
-                        label="Edit"
-                        icon="pencil"
-                        disabled={saving}
-                        onClick={open}
-                      />
-                      <AdminIconAction
-                        label="Delete"
-                        icon="trash"
-                        tone="danger"
-                        disabled={saving}
-                        onClick={() => handleDelete(row)}
-                      />
-                    </div>
+                    <ActionsMenu
+                      items={paymentListMenuItems(row)}
+                      align="right"
+                      label="Payment actions"
+                    />
                   </td>
                 </tr>
                 )

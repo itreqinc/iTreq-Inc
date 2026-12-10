@@ -821,7 +821,56 @@ export default function ClientsPage() {
       showError(error.message)
       return
     }
-    showSuccess(`Email sent to ${to}.`)
+    showSuccess(`Email sent to ${formatRecipientList(recipients)}.`)
+  }
+
+  async function emailAccountPayment(paymentId) {
+    if (!paymentId || invoiceActionBusy) return
+    setInvoiceActionBusy(true)
+    const preview = await opsApi.getPaymentDocumentBundle(paymentId)
+    setInvoiceActionBusy(false)
+    if (preview.error) {
+      showError(preview.error.message)
+      return
+    }
+    const recipients = documentRecipients(preview.data.model.client)
+    if (!recipients.length) {
+      showError('The client did not provide an email.')
+      return
+    }
+    const ok = await confirm({
+      title: 'Email payment receipt to client?',
+      message: `A copy will be sent to ${formatRecipientList(recipients)}.`,
+      confirmLabel: 'Send email',
+    })
+    if (!ok) return
+    setInvoiceActionBusy(true)
+    const { error } = await opsApi.sendPaymentDocumentEmail(paymentId)
+    setInvoiceActionBusy(false)
+    if (error) {
+      showError(error.message)
+      return
+    }
+    showSuccess(`Email sent to ${formatRecipientList(recipients)}.`)
+  }
+
+  async function deleteAccountPayment(line) {
+    if (!line?.id || invoiceActionBusy) return
+    const ok = await confirm({
+      title: 'Delete this payment?',
+      message: `Delete ${formatPula(line.credit || line.amount || 0)} payment? Invoice balances will be recalculated.`,
+      confirmLabel: 'Delete payment',
+    })
+    if (!ok) return
+    setInvoiceActionBusy(true)
+    const { error } = await opsApi.deletePayment(line.id)
+    setInvoiceActionBusy(false)
+    if (error) {
+      showError(error.message)
+      return
+    }
+    showSuccess('Payment deleted.')
+    await refreshSelectedStatement()
   }
 
   async function issueAccountInvoice(line) {
@@ -999,10 +1048,32 @@ export default function ClientsPage() {
       ]
     }
     if (line.type === 'payment' && line.id) {
+      const busy = invoiceActionBusy
       return [
         {
           label: 'Open payment',
-          onClick: () => openTransaction(line),
+          icon: 'eye',
+          disabled: busy,
+          onClick: () => navigate(paymentEditUrl(line.id)),
+        },
+        {
+          label: 'Print / Save PDF',
+          icon: 'print',
+          disabled: busy,
+          onClick: () => printAccountPayment(line.id),
+        },
+        {
+          label: 'Email to client',
+          icon: 'mail',
+          disabled: busy,
+          onClick: () => emailAccountPayment(line.id),
+        },
+        {
+          label: 'Delete payment',
+          icon: 'trash',
+          tone: 'danger',
+          disabled: busy,
+          onClick: () => deleteAccountPayment(line),
         },
       ]
     }
