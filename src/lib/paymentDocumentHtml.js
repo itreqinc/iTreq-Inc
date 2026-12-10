@@ -5,7 +5,7 @@ import { formatDocMoney } from './money'
 import { paymentMethodLabel } from './payments'
 import {
   getBillingDocumentLogoUrl,
-  getBillingDocumentWatermarkUrl,
+  getWashedDocumentWatermarkUrl,
   printPreviewToolbarHtml,
 } from './billingDocumentHtml'
 
@@ -99,7 +99,7 @@ export function buildPaymentDocumentModel({ payment, client, settings, balanceAf
     allocations,
     currency,
     logoUrl: getBillingDocumentLogoUrl(),
-    watermarkUrl: getBillingDocumentWatermarkUrl(),
+    watermarkUrl: getWashedDocumentWatermarkUrl(),
     company: {
       name: companyName,
       addressLines: letterhead.addressLines,
@@ -262,9 +262,9 @@ const PRINT_STYLES = `
   .party-box {
     flex: 0 1 55%;
     max-width: 55%;
-    border: 1px solid rgba(0,0,0,0.18);
-    padding: 10px 12px;
-    min-height: 72px;
+    border: none;
+    padding: 0;
+    min-height: 0;
   }
   .party-box .label {
     font-size: 8pt;
@@ -409,11 +409,12 @@ function renderPaymentBody(model) {
           )
           .join('')
 
+  // Washed PNG already — no white overlay (email clients often drop multi-layer bg).
   const watermarkStyle = [
-    `background-image:linear-gradient(rgba(255,255,255,0.84),rgba(255,255,255,0.84)),url('${escapeHtml(model.watermarkUrl)}')`,
+    `background-image:url('${escapeHtml(model.watermarkUrl)}')`,
     'background-repeat:no-repeat',
     'background-position:center 42%',
-    'background-size:cover,58% auto',
+    'background-size:58% auto',
     'background-color:#ffffff',
   ].join(';')
 
@@ -606,6 +607,7 @@ function renderPaymentEmailBody(model) {
       </table>`
     : ''
 
+  // Pre-washed asset — Gmail cannot fade a full-opacity background-image.
   const watermarkStyle = [
     `background-color:#ffffff`,
     `background-image:url('${escapeHtml(model.watermarkUrl)}')`,
@@ -666,18 +668,12 @@ function renderPaymentEmailBody(model) {
                 </tr>
               </table>
 
-              <!-- 3. Received from, left, below Payment Receipt -->
+              <!-- 3. Received from, left, below Payment Receipt — no border -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0;border-collapse:collapse;">
                 <tr>
-                  <td width="58%" align="left" valign="top" style="padding:0;text-align:left;vertical-align:top;">
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #cccccc;">
-                      <tr>
-                        <td style="padding:10px 12px;font-family:Arial,Helvetica,sans-serif;">
-                          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#555555;margin:0 0 6px;">Received from</div>
-                          <div style="font-size:13px;line-height:1.45;color:#111111;">${clientLines || '—'}</div>
-                        </td>
-                      </tr>
-                    </table>
+                  <td width="58%" align="left" valign="top" style="padding:0;text-align:left;vertical-align:top;font-family:Arial,Helvetica,sans-serif;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#555555;margin:0 0 6px;">Received from</div>
+                    <div style="font-size:13px;line-height:1.45;color:#111111;">${clientLines || '—'}</div>
                   </td>
                   <td width="42%" style="padding:0;font-size:0;line-height:0;">&nbsp;</td>
                 </tr>

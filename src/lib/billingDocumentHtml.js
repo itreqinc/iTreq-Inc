@@ -55,9 +55,14 @@ export function getBillingDocumentLogoUrl() {
   return resolvePublicAssetUrl('/logo.png')
 }
 
-/** Pin icon for table watermark (apple-touch-icon). */
+/** Pin icon for table watermark (apple-touch-icon) — pair with CSS opacity on &lt;img&gt;. */
 export function getBillingDocumentWatermarkUrl() {
   return resolvePublicAssetUrl('/apple-touch-icon.png')
+}
+
+/** Pre-faded pin for CSS backgrounds (email clients cannot opacity a background-image). */
+export function getWashedDocumentWatermarkUrl() {
+  return resolvePublicAssetUrl('/watermark-pin.png')
 }
 
 function resolvePublicAssetUrl(path) {
