@@ -25,8 +25,8 @@ export function fillPaymentDocumentPrintWindow(win, model, { editUrl } = {}) {
   })
 }
 
-export function preparePaymentDocumentBundle({ payment, client, settings }) {
-  const model = buildPaymentDocumentModel({ payment, client, settings })
+export function preparePaymentDocumentBundle({ payment, client, settings, balanceAfter }) {
+  const model = buildPaymentDocumentModel({ payment, client, settings, balanceAfter })
   return {
     model,
     printPageHtml: buildPaymentDocumentPrintPage(model),

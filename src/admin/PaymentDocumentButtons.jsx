@@ -84,7 +84,7 @@ export function usePaymentDocumentActions({
     setBusy(false)
 
     if (!error) {
-      showSuccess(`Email sent to ${to}.`)
+      showSuccess(`Email sent to ${formatRecipientList(recipients)}.`)
       return
     }
 

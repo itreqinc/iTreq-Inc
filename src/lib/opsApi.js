@@ -2422,11 +2422,19 @@ const directOpsApi = {
     const clientRes = await this.getClient(payRes.data.client_id)
     if (clientRes.error) return clientRes
 
+    let balanceAfter = null
+    const asOf = payRes.data.payment_date
+    if (asOf) {
+      const balRes = await this.getClientBalanceAsOf(payRes.data.client_id, asOf)
+      if (!balRes.error) balanceAfter = balRes.data?.balance
+    }
+
     return {
       data: preparePaymentDocumentBundle({
         payment: payRes.data,
         client: clientRes.data,
         settings: settingsRes.data,
+        balanceAfter,
       }),
       error: null,
     }
@@ -2448,12 +2456,14 @@ const directOpsApi = {
       return { data: null, error: { message: 'This client has no email address on file.' } }
     }
 
-    return this.invoke('send-billing-document', {
+    const sent = await this.invoke('send-billing-document', {
       to: recipients,
       subject: `${model.title} ${model.docNumber} — ${model.company.name}`,
       html: emailHtml,
       text: plainText,
     })
+    if (sent.error) return sent
+    return { data: { ...(sent.data || {}), recipients }, error: null }
   },
 
   async recordPayment({

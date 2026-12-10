@@ -23,6 +23,7 @@ import { useOwnClientGuard } from '../hooks/useOwnClientGuard'
 import { useScrollAndHighlight } from '../hooks/useScrollAndHighlight'
 import { usePersistedDateRange } from '../../hooks/usePersistedDateRange'
 import { PaymentDocumentButtons } from '../PaymentDocumentButtons'
+import { formatRecipientList } from '../../lib/clientEmails'
 import {
   openPaymentDocumentPrintWindow,
   fillPaymentDocumentPrintWindow,
@@ -652,6 +653,9 @@ export default function PaymentsPage() {
     } else {
       confirmMessage = `${editingId ? 'Update' : 'Record'} ${formatPula(paymentAmount)}: ${parts.join(', ')}?`
     }
+    if (!editingId) {
+      confirmMessage += ' A confirmation email will be sent to the client.'
+    }
 
     const ok = await confirm({
       title: editingId ? 'Save payment changes?' : 'Record this payment?',
@@ -698,6 +702,19 @@ export default function PaymentsPage() {
       return
     }
 
+    const paymentId = result.data?.id || editingId
+    async function sendPaymentConfirmationEmail() {
+      if (editingId || !paymentId) return ''
+      const emailRes = await opsApi.sendPaymentDocumentEmail(paymentId)
+      if (emailRes.error) {
+        return ` Confirmation email was not sent: ${emailRes.error.message}`
+      }
+      const to = formatRecipientList(emailRes.data?.recipients)
+      return to
+        ? ` Confirmation emailed to ${to}.`
+        : ' Confirmation emailed to the client.'
+    }
+
     let creditApplied = 0
     if (applyAccountCredit && creditApplyCap > 0.001) {
       let remainingCredit = creditApplyCap
@@ -706,12 +723,12 @@ export default function PaymentsPage() {
         const take = Math.min(remainingCredit, target.remainingDue)
         const applyRes = await opsApi.applyClientCreditToInvoice(target.id, take)
         if (applyRes.error) {
+          const emailNote = await sendPaymentConfirmationEmail()
           saveInFlightRef.current = false
           setSaving(false)
           showError(
-            `Payment saved, but credit could not be applied: ${applyRes.error.message}`,
+            `Payment saved, but credit could not be applied: ${applyRes.error.message}.${emailNote}`,
           )
-          const paymentId = result.data?.id || editingId
           closeForm(paymentId)
           if (paymentId && !clientsReturnClientIdRef.current && !peekClientsReturn()) {
             const refreshed = await opsApi.getPayment(paymentId)
@@ -726,12 +743,14 @@ export default function PaymentsPage() {
         remainingCredit = Math.round((remainingCredit - applied) * 100) / 100
       }
     }
+
+    const emailNote = await sendPaymentConfirmationEmail()
     setSaving(false)
 
     if (fromNotification?.id) {
       await opsApi.resolvePaymentNotification(fromNotification.id, {
         status: 'accepted',
-        payment_id: result.data?.id || null,
+        payment_id: paymentId || null,
       })
     }
 
@@ -741,12 +760,11 @@ export default function PaymentsPage() {
         : ''
     showSuccess(
       fromNotification
-        ? `Payment recorded and the client\u2019s report marked as confirmed.${creditNote}`
+        ? `Payment recorded and the client\u2019s report marked as confirmed.${creditNote}${emailNote}`
         : editingId
           ? `Payment updated.${creditNote}`
-          : `Payment recorded.${creditNote}`,
+          : `Payment recorded.${creditNote}${emailNote}`,
     )
-    const paymentId = result.data?.id || editingId
     const returningToClients = Boolean(
       clientsReturnClientIdRef.current || peekClientsReturn(),
     )

@@ -1316,7 +1316,16 @@ async function getPaymentDocumentBundleInternal(sb: SupabaseClient, id: string) 
   const payment = await getPaymentInternal(sb, id)
   const settings = await getSettingsInternal(sb)
   const client = await getClientInternal(sb, String(payment.client_id))
-  return { payment, client, settings }
+  let balanceAfter: number | null = null
+  const asOf = payment.payment_date ? String(payment.payment_date).slice(0, 10) : ''
+  if (asOf) {
+    const { data, error } = await sb.rpc('client_balance_as_of', {
+      p_client_id: payment.client_id,
+      p_as_of: asOf,
+    })
+    if (!error) balanceAfter = Math.round((Number(data) || 0) * 100) / 100
+  }
+  return { payment, client, settings, balanceAfter }
 }
 
 async function getIncomeReportInternal(

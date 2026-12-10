@@ -34,9 +34,9 @@ function clientAddress(client) {
 }
 
 /**
- * @param {{ payment: object, client: object, settings: object|null }} input
+ * @param {{ payment: object, client: object, settings: object|null, balanceAfter?: number|null }} input
  */
-export function buildPaymentDocumentModel({ payment, client, settings }) {
+export function buildPaymentDocumentModel({ payment, client, settings, balanceAfter = null }) {
   const letterhead = documentLetterheadFromSettings(settings)
   const companyName = settings?.company_name?.trim() || COMPANY.name
   const currency = settings?.currency?.trim() || 'BWP'
@@ -56,6 +56,26 @@ export function buildPaymentDocumentModel({ payment, client, settings }) {
   const unallocated = Math.round((amount - allocatedTotal) * 100) / 100
   const reference = payment.reference?.trim() || ''
   const shortId = String(payment.id || '').replace(/-/g, '').slice(0, 8).toUpperCase()
+  const balanceAfterNum = Number(balanceAfter)
+  const roundedBalance =
+    Number.isFinite(balanceAfterNum) && Math.abs(balanceAfterNum) > 0.001
+      ? Math.round(balanceAfterNum * 100) / 100
+      : null
+  // Positive balance = client still owes; negative = credit left on account.
+  const accountPosition =
+    roundedBalance == null
+      ? null
+      : roundedBalance > 0
+        ? {
+            kind: 'owing',
+            label: 'Amount still owing',
+            amount: roundedBalance,
+          }
+        : {
+            kind: 'credit',
+            label: 'Credit remaining on your account',
+            amount: Math.abs(roundedBalance),
+          }
 
   const phoneDisplay =
     client?.cellphone || client?.phone || client?.landline || ''
@@ -74,6 +94,8 @@ export function buildPaymentDocumentModel({ payment, client, settings }) {
     amount,
     allocatedTotal,
     unallocated: unallocated > 0.001 ? unallocated : 0,
+    balanceAfter: roundedBalance,
+    accountPosition,
     allocations,
     currency,
     logoUrl: getBillingDocumentLogoUrl(),
@@ -453,22 +475,22 @@ function renderPaymentBody(model) {
       </div>
 
       <table class="totals">
+        <tr class="strong">
+          <td>Total received</td>
+          <td>${escapeHtml(formatDocMoney(model.amount, model.currency))}</td>
+        </tr>
         <tr>
           <td>Allocated</td>
           <td>${escapeHtml(formatDocMoney(model.allocatedTotal, model.currency))}</td>
         </tr>
         ${
-          model.unallocated > 0
+          model.accountPosition
             ? `<tr>
-          <td>Account credit</td>
-          <td>${escapeHtml(formatDocMoney(model.unallocated, model.currency))}</td>
+          <td>${escapeHtml(model.accountPosition.label)}</td>
+          <td>${escapeHtml(formatDocMoney(model.accountPosition.amount, model.currency))}</td>
         </tr>`
             : ''
         }
-        <tr class="strong">
-          <td>Total received</td>
-          <td>${escapeHtml(formatDocMoney(model.amount, model.currency))}</td>
-        </tr>
       </table>
 
       ${
@@ -541,9 +563,9 @@ Amount received: ${formatDocMoney(model.amount, model.currency)}
 Applied to:
 ${allocLines}
 
+Total received: ${formatDocMoney(model.amount, model.currency)}
 Allocated: ${formatDocMoney(model.allocatedTotal, model.currency)}
-${model.unallocated > 0 ? `Account credit: ${formatDocMoney(model.unallocated, model.currency)}\n` : ''}Total received: ${formatDocMoney(model.amount, model.currency)}
-${model.notes ? `\nNotes:\n${model.notes}` : ''}
+${model.accountPosition ? `${model.accountPosition.label}: ${formatDocMoney(model.accountPosition.amount, model.currency)}\n` : ''}${model.notes ? `\nNotes:\n${model.notes}` : ''}
 
 Thank you for your payment.`
 }
