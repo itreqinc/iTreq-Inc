@@ -17,6 +17,14 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;')
 }
 
+/** Public portal host shown on payment receipts (matches live site). */
+const PORTAL_STATEMENT_HOST = 'www.itreqinc.com'
+const PORTAL_STATEMENT_URL = `https://${PORTAL_STATEMENT_HOST}/login`
+
+function paymentPortalNotePlainText() {
+  return `Note: You can access your detailed statement at ${PORTAL_STATEMENT_HOST}`
+}
+
 function formatDocDate(isoDate) {
   if (!isoDate) return '—'
   const parts = String(isoDate).slice(0, 10).split('-')
@@ -362,9 +370,19 @@ const PRINT_STYLES = `
     color: #555;
     margin-bottom: 6px;
   }
-  .thanks {
+  .portal-note {
     margin-top: auto;
     padding-top: 28px;
+    font-size: 10pt;
+    color: #333;
+  }
+  .portal-note a {
+    color: #111;
+    text-decoration: underline;
+  }
+  .thanks {
+    margin-top: 10px;
+    padding-top: 0;
     font-size: 10pt;
     color: #333;
   }
@@ -499,6 +517,10 @@ function renderPaymentBody(model) {
           : ''
       }
 
+      <p class="portal-note">
+        Note: You can access your detailed statement at
+        <a href="${PORTAL_STATEMENT_URL}">${escapeHtml(PORTAL_STATEMENT_HOST)}</a>
+      </p>
       <p class="thanks">Thank you for your payment.</p>
     </div>`
 }
@@ -734,6 +756,10 @@ function renderPaymentEmailBody(model) {
               ${notesBlock}
 
               <p style="margin:24px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333333;">
+                Note: You can access your detailed statement at
+                <a href="${PORTAL_STATEMENT_URL}" style="color:#111111;text-decoration:underline;">${escapeHtml(PORTAL_STATEMENT_HOST)}</a>
+              </p>
+              <p style="margin:10px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#333333;">
                 Thank you for your payment.
               </p>
 
@@ -790,6 +816,8 @@ ${allocLines}
 Total received: ${formatDocMoney(model.amount, model.currency)}
 Allocated: ${formatDocMoney(model.allocatedTotal, model.currency)}
 ${model.accountPosition ? `${model.accountPosition.label}: ${formatDocMoney(model.accountPosition.amount, model.currency)}\n` : ''}${model.notes ? `\nNotes:\n${model.notes}` : ''}
+
+${paymentPortalNotePlainText()}
 
 Thank you for your payment.`
 }
