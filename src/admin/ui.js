@@ -38,11 +38,11 @@ export const adminBtnDanger =
   'inline-flex items-center justify-center rounded-xl border border-red-400/40 bg-transparent px-4 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/10 disabled:opacity-50'
 
 /**
- * Page CTA cluster for AdminPageLayout: in-flow at the far right, then sticky
- * below the admin header for the full page (needs row-span-full on that grid).
+ * In-flow page CTA cluster (far right of the page header).
+ * AdminPageLayout pins it under the admin header after scroll.
  */
 export const adminPageActionFloat =
-  'sticky top-20 z-30 flex flex-wrap items-center justify-end gap-2 self-start'
+  'flex flex-wrap items-center justify-end gap-2 self-start'
 
 export const adminPageActionFloatBtn = 'shadow-lg shadow-black/40'
 
