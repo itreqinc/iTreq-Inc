@@ -260,7 +260,7 @@ export default function ClientsPage() {
       return
     }
     setClients(data || [])
-  }, [showError, view, showAllClients])
+  }, [showError, showAllClients])
 
   const refreshSelectedStatement = useCallback(async () => {
     if (view !== 'accounts' || !selectedId || txRangeBackwards) return
@@ -276,24 +276,71 @@ export default function ClientsPage() {
     setStatement(data)
   }, [view, selectedId, txFrom, txTo, txRangeBackwards, showError])
 
-  const onOpeningBalanceDone = useCallback(async () => {
-    await load()
-    await refreshSelectedStatement()
-    if (selectedId) {
-      const creditRes = await opsApi.getClientCreditBalance(selectedId)
-      if (!creditRes.error) {
-        setSelectedAccountCredit(Number(creditRes.data?.balance) || 0)
+  /** Patch only one client's left-list balance (not the whole roster). */
+  const refreshClientBalance = useCallback(
+    async (clientId) => {
+      if (!clientId) return
+      const [balRes, clientRes, appliedRes] = await Promise.all([
+        opsApi.getClientBalanceAsOf(clientId, rangeTodayIso()),
+        opsApi.getClient(clientId),
+        opsApi.getClientOpeningBalanceApplied(clientId),
+      ])
+      if (balRes.error) {
+        showError(balRes.error.message)
+        return
       }
-    }
-  }, [load, refreshSelectedStatement, selectedId])
+      const opening = Number(clientRes.data?.opening_balance) || 0
+      const paid = Number(appliedRes.data?.paidTowardOpening) || 0
+      const creditApplied = Number(appliedRes.data?.creditAppliedToInvoices) || 0
+      const remaining = Math.round((opening - paid + creditApplied) * 100) / 100
+      setClients((prev) =>
+        prev.map((c) => {
+          if (c.id !== clientId) return c
+          return {
+            ...c,
+            ...(clientRes.data
+              ? {
+                  opening_balance: clientRes.data.opening_balance,
+                  opening_balance_date: clientRes.data.opening_balance_date,
+                }
+              : {}),
+            opening_balance_remaining: remaining,
+            balance: balRes.data.balance,
+          }
+        }),
+      )
+    },
+    [showError],
+  )
+
+  /** Sync the changed client's balance + ledger + credit — leave other rows alone. */
+  const refreshAccountsAfterChange = useCallback(
+    async (clientId = selectedId) => {
+      const id = clientId || selectedId
+      if (!id) return
+      const tasks = [refreshClientBalance(id)]
+      if (id === selectedId) {
+        tasks.push(refreshSelectedStatement())
+        tasks.push(
+          opsApi.getClientCreditBalance(id).then((creditRes) => {
+            if (!creditRes.error) {
+              setSelectedAccountCredit(Number(creditRes.data?.balance) || 0)
+            }
+          }),
+        )
+      }
+      await Promise.all(tasks)
+    },
+    [refreshClientBalance, refreshSelectedStatement, selectedId],
+  )
 
   const { menuItemsFor: openingBalanceMenuItems, dialogs: openingBalanceDialogs } =
-    useOpeningBalanceActions({ onDone: onOpeningBalanceDone })
+    useOpeningBalanceActions({ onDone: refreshAccountsAfterChange })
 
   const {
     menuItemsFor: balanceAdjustmentMenuItems,
     dialogs: balanceAdjustmentDialogs,
-  } = useBalanceAdjustmentActions({ onDone: onOpeningBalanceDone })
+  } = useBalanceAdjustmentActions({ onDone: refreshAccountsAfterChange })
 
   useEffect(() => {
     load()
@@ -329,7 +376,9 @@ export default function ClientsPage() {
     setShowForm(false)
     setViewId(null)
     setSearchQuery('')
-  }, [params])
+    // Payment / invoice edits may have changed this client's balance while away.
+    void refreshClientBalance(returnedId)
+  }, [params, refreshClientBalance])
 
   // Remember selected client for refresh (not in the URL).
   useEffect(() => {
@@ -858,7 +907,7 @@ export default function ClientsPage() {
       return
     }
     showSuccess('Payment deleted.')
-    await refreshSelectedStatement()
+    await refreshAccountsAfterChange()
   }
 
   async function issueAccountInvoice(line) {
@@ -882,7 +931,7 @@ export default function ClientsPage() {
       return
     }
     showSuccess(`Invoice ${data?.number || ''} ${reissuing ? 're-issued' : 'issued'}.`)
-    await refreshSelectedStatement()
+    await refreshAccountsAfterChange()
   }
 
   async function copyAccountInvoice(invoiceId) {
@@ -940,7 +989,7 @@ export default function ClientsPage() {
       return
     }
     showSuccess(`${formatPula(applyRes.data.applied)} applied from account credit.`)
-    await onOpeningBalanceDone()
+    await refreshAccountsAfterChange()
   }
 
   async function voidOrDeleteAccountInvoice(line) {
@@ -965,7 +1014,7 @@ export default function ClientsPage() {
       return
     }
     showSuccess(mayDelete ? 'Invoice deleted.' : 'Invoice voided.')
-    await refreshSelectedStatement()
+    await refreshAccountsAfterChange()
   }
 
   function transactionMenuItems(line) {
@@ -1122,7 +1171,7 @@ export default function ClientsPage() {
       return
     }
     showSuccess('Balance adjustment reversed.')
-    await onOpeningBalanceDone()
+    await refreshAccountsAfterChange()
   }
 
   async function handleSubmit(e) {

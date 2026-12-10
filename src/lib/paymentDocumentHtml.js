@@ -149,6 +149,15 @@ const PRINT_STYLES = `
     display: flex;
     flex-direction: column;
     position: relative;
+    /* Watermark sits on the whole receipt body (inline background-image). */
+    background-color: #fff;
+    background-repeat: no-repeat;
+    background-position: center 42%;
+    background-size: 58% auto;
+  }
+  .doc > * {
+    position: relative;
+    z-index: 1;
   }
   .lines-stage {
     flex: 1 1 auto;
@@ -156,26 +165,15 @@ const PRINT_STYLES = `
     flex-direction: column;
     min-height: 120px;
     margin-bottom: 0;
-    position: relative;
   }
   .lines-stage-inner {
-    position: relative;
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     min-height: inherit;
   }
-  /* Watermark is a CSS background on .lines-stage (inline url) — email clients
-     drop position:absolute on <img>, which used to shove content down. */
   .lines-watermark {
     display: none;
-  }
-  table.alloc,
-  table.totals,
-  .notes,
-  .thanks {
-    position: relative;
-    z-index: 1;
   }
   .toolbar {
     max-width: 182mm;
@@ -284,14 +282,15 @@ const PRINT_STYLES = `
     line-height: 1.45;
   }
   .amount-hero {
+    width: 100%;
     margin: 8px 0 18px;
-    padding: 14px 16px;
+    border-collapse: collapse;
     border: 1px solid rgba(0,0,0,0.2);
     background: #f7f7f7;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
+  }
+  .amount-hero td {
+    padding: 14px 16px;
+    vertical-align: baseline;
   }
   .amount-hero .label {
     font-size: 10pt;
@@ -302,6 +301,8 @@ const PRINT_STYLES = `
   .amount-hero .value {
     font-size: 16pt;
     font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
   }
   table.alloc {
     width: 100%;
@@ -411,8 +412,16 @@ function renderPaymentBody(model) {
           )
           .join('')
 
+  const watermarkStyle = [
+    `background-image:linear-gradient(rgba(255,255,255,0.84),rgba(255,255,255,0.84)),url('${escapeHtml(model.watermarkUrl)}')`,
+    'background-repeat:no-repeat',
+    'background-position:center 42%',
+    'background-size:cover,58% auto',
+    'background-color:#ffffff',
+  ].join(';')
+
   return `
-    <div class="doc">
+    <div class="doc" style="${watermarkStyle}">
       <header class="head">
         <div class="letterhead">
           <div class="letterhead-row">
@@ -443,15 +452,14 @@ function renderPaymentBody(model) {
         </div>
       </div>
 
-      <div class="amount-hero">
-        <span class="label">Amount received</span>
-        <span class="value">${escapeHtml(formatDocMoney(model.amount, model.currency))}</span>
-      </div>
+      <table class="amount-hero" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td class="label">Amount received</td>
+          <td class="value">${escapeHtml(formatDocMoney(model.amount, model.currency))}</td>
+        </tr>
+      </table>
 
-      <div
-        class="lines-stage"
-        style="background-image:linear-gradient(rgba(255,255,255,0.82),rgba(255,255,255,0.82)),url('${escapeHtml(model.watermarkUrl)}');background-repeat:no-repeat;background-position:center;background-size:cover,contain;"
-      >
+      <div class="lines-stage">
       <div class="lines-stage-inner">
       <table class="alloc">
         <thead>
@@ -526,18 +534,301 @@ export function buildPaymentDocumentPrintPage(model, { editUrl } = {}) {
 </html>`
 }
 
+const EMAIL_STYLES = `
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10pt;
+    color: #000;
+    background: #fff;
+  }
+  .doc {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px 12px 28px;
+    /* No tall flex fill — watermark must sit on real content height. */
+    min-height: 0 !important;
+    display: block !important;
+    background-color: #fff;
+    background-repeat: no-repeat;
+    background-position: center 42%;
+    background-size: 58% auto;
+  }
+  .doc > * { position: relative; z-index: 1; }
+  .lines-stage,
+  .lines-stage-inner {
+    display: block !important;
+    flex: none !important;
+    min-height: 0 !important;
+  }
+  .lines-watermark { display: none !important; }
+  .head {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0,0,0,0.18);
+  }
+  .head td { vertical-align: top; }
+  .letterhead-logo {
+    width: auto;
+    max-width: 220px;
+    height: auto;
+    max-height: 72px;
+    display: block;
+  }
+  .letterhead-meta {
+    font-size: 10pt;
+    line-height: 1.45;
+    margin: 8px 0 0;
+  }
+  .doc-head-right { text-align: right; }
+  .doc-type {
+    font-size: 18pt;
+    font-weight: 700;
+    margin: 0 0 10px;
+    line-height: 1.15;
+  }
+  .meta-table {
+    border-collapse: collapse;
+    margin-left: auto;
+    font-size: 10pt;
+  }
+  .meta-table td {
+    padding: 2px 0 2px 16px;
+    text-align: left;
+  }
+  .meta-table td:first-child {
+    color: #444;
+    padding-left: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .party-box {
+    border: 1px solid rgba(0,0,0,0.18);
+    padding: 10px 12px;
+    margin-bottom: 16px;
+  }
+  .party-box .label,
+  .notes .label {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #555;
+    margin-bottom: 6px;
+  }
+  .party-box .body {
+    white-space: pre-line;
+    line-height: 1.45;
+  }
+  .amount-hero {
+    width: 100%;
+    margin: 0 0 16px;
+    border-collapse: collapse;
+    border: 1px solid rgba(0,0,0,0.2);
+    background: #f7f7f7;
+  }
+  .amount-hero td {
+    padding: 14px 16px;
+    vertical-align: baseline;
+  }
+  .amount-hero .label {
+    font-size: 10pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .amount-hero .value {
+    font-size: 16pt;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+  }
+  table.alloc {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+    margin-bottom: 14px;
+  }
+  table.alloc th {
+    text-align: left;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid rgba(0,0,0,0.2);
+    padding: 8px 8px 8px 0;
+  }
+  table.alloc th.num,
+  table.alloc td.num {
+    text-align: right;
+    white-space: nowrap;
+    padding-right: 0;
+  }
+  table.alloc td {
+    padding: 8px 8px 8px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+    vertical-align: top;
+  }
+  .totals {
+    margin-left: auto;
+    width: 240px;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+  .totals td { padding: 4px 0; }
+  .totals td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .totals tr.strong td {
+    font-weight: 700;
+    border-top: 1px solid rgba(0,0,0,0.2);
+    padding-top: 8px;
+  }
+  .notes {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0,0,0,0.12);
+    font-size: 10pt;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+  .thanks {
+    margin-top: 24px;
+    font-size: 10pt;
+    color: #333;
+  }
+`
+
+function renderPaymentEmailBody(model) {
+  const addressLines = model.company.addressLines.map((l) => escapeHtml(l)).join('<br/>')
+  const letterheadContact = [
+    addressLines,
+    model.company.contactPhone
+      ? `Contact: ${escapeHtml(model.company.contactPhone)}`
+      : '',
+    model.company.email ? escapeHtml(model.company.email) : '',
+  ]
+    .filter(Boolean)
+    .join('<br/>')
+
+  const clientBody = [
+    model.client.name,
+    model.client.contactName ? `Contact: ${model.client.contactName}` : '',
+    model.client.address,
+    model.client.phone,
+    model.client.email,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const allocRows =
+    model.allocations.length === 0
+      ? `<tr><td colspan="2" style="color:#666">No invoices allocated — full amount credited to account.</td></tr>`
+      : model.allocations
+          .map(
+            (a) => `
+    <tr>
+      <td>Invoice ${escapeHtml(a.invoiceNumber)}</td>
+      <td class="num">${escapeHtml(formatDocMoney(a.amount, model.currency))}</td>
+    </tr>`,
+          )
+          .join('')
+
+  // Inline background on the full receipt — centres on real content height.
+  // Fallback without gradient for clients that drop multi-layer backgrounds.
+  const watermarkStyle = [
+    `background:#ffffff url('${escapeHtml(model.watermarkUrl)}') no-repeat center 42% / 58% auto`,
+    `background-image:linear-gradient(rgba(255,255,255,0.84),rgba(255,255,255,0.84)),url('${escapeHtml(model.watermarkUrl)}')`,
+    'background-repeat:no-repeat',
+    'background-position:center 42%',
+    'background-size:cover,58% auto',
+  ].join(';')
+
+  return `
+    <div class="doc" style="${watermarkStyle}">
+      <table class="head" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td>
+            <img
+              class="letterhead-logo"
+              src="${escapeHtml(model.logoUrl)}"
+              alt="${escapeHtml(model.company.name)}"
+            />
+            <p class="letterhead-meta">${letterheadContact || '—'}</p>
+          </td>
+          <td class="doc-head-right">
+            <p class="doc-type">${escapeHtml(model.title)}</p>
+            <table class="meta-table" role="presentation" cellpadding="0" cellspacing="0">
+              <tr><td>Date</td><td>${escapeHtml(model.paymentDateFormatted)}</td></tr>
+              <tr><td>${escapeHtml(model.numberLabel)}</td><td>${escapeHtml(model.docNumber)}</td></tr>
+              <tr><td>Method</td><td>${escapeHtml(model.methodLabel)}</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <div class="party-box">
+        <div class="label">Received from</div>
+        <div class="body">${escapeHtml(clientBody) || '—'}</div>
+      </div>
+
+      <table class="amount-hero" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td class="label">Amount received</td>
+          <td class="value">${escapeHtml(formatDocMoney(model.amount, model.currency))}</td>
+        </tr>
+      </table>
+
+      <table class="alloc" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <thead>
+          <tr>
+            <th>Applied to</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${allocRows}
+        </tbody>
+      </table>
+
+      <table class="totals" role="presentation" cellpadding="0" cellspacing="0">
+        <tr class="strong">
+          <td>Total received</td>
+          <td>${escapeHtml(formatDocMoney(model.amount, model.currency))}</td>
+        </tr>
+        <tr>
+          <td>Allocated</td>
+          <td>${escapeHtml(formatDocMoney(model.allocatedTotal, model.currency))}</td>
+        </tr>
+        ${
+          model.accountPosition
+            ? `<tr>
+          <td>${escapeHtml(model.accountPosition.label)}</td>
+          <td>${escapeHtml(formatDocMoney(model.accountPosition.amount, model.currency))}</td>
+        </tr>`
+            : ''
+        }
+      </table>
+
+      ${
+        model.notes
+          ? `<div class="notes"><div class="label">Notes</div>${escapeHtml(model.notes)}</div>`
+          : ''
+      }
+
+      <p class="thanks">Thank you for your payment.</p>
+    </div>`
+}
+
 export function buildPaymentDocumentEmailHtml(model) {
-  // Email clients ignore absolute positioning and flex page-fill; keep the
-  // watermark as a background and collapse the print-only tall stage.
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8" /><style>${PRINT_STYLES}
-.toolbar { display: none; }
-.doc { min-height: 0; display: block; }
-.lines-stage { flex: none; min-height: 0; }
-.lines-stage-inner { flex: none; min-height: 0; }
-</style></head>
-<body>${renderPaymentBody(model)}</body>
+<head><meta charset="utf-8" /><style>${EMAIL_STYLES}</style></head>
+<body>${renderPaymentEmailBody(model)}</body>
 </html>`
 }
 

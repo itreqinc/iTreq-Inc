@@ -68,8 +68,10 @@ export function useOpeningBalanceActions({ onDone } = {}) {
     return { allocations: list, total, unused: remaining }
   }, [invoiceTarget, openInvoices, selectedInvoiceIds])
 
-  async function finish() {
-    if (typeof onDone === 'function') await onDone()
+  async function finish(clientId) {
+    const id =
+      clientId || editTarget?.id || applyCreditTarget?.id || invoiceTarget?.id || null
+    if (typeof onDone === 'function') await onDone(id)
   }
 
   async function openApplyPayment(client) {

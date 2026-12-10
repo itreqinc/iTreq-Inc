@@ -181,7 +181,7 @@ export function useBalanceAdjustmentActions({ onDone } = {}) {
   ])
 
   async function finish() {
-    if (typeof onDone === 'function') await onDone()
+    if (typeof onDone === 'function') await onDone(target?.id || null)
   }
 
   async function refreshAsOfBalance(clientId, date) {
