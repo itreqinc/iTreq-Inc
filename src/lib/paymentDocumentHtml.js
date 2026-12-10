@@ -206,13 +206,7 @@ const PRINT_STYLES = `
     color: #050608;
   }
   .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 24px;
-    margin-bottom: 22px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid rgba(0,0,0,0.18);
+    margin-bottom: 10px;
   }
   .letterhead-row {
     display: flex;
@@ -233,9 +227,11 @@ const PRINT_STYLES = `
     line-height: 1.45;
     margin: 0;
   }
-  .doc-head-right {
+  .doc-title-block {
     text-align: right;
-    flex-shrink: 0;
+    margin: 14px 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0,0,0,0.18);
   }
   .doc-type {
     font-size: 18pt;
@@ -264,7 +260,8 @@ const PRINT_STYLES = `
     margin-bottom: 18px;
   }
   .party-box {
-    flex: 1;
+    flex: 0 1 55%;
+    max-width: 55%;
     border: 1px solid rgba(0,0,0,0.18);
     padding: 10px 12px;
     min-height: 72px;
@@ -283,13 +280,13 @@ const PRINT_STYLES = `
   }
   .amount-hero {
     width: 100%;
-    margin: 8px 0 18px;
+    margin: 4px 0 18px;
     border-collapse: collapse;
-    border: 1px solid rgba(0,0,0,0.2);
-    background: #f7f7f7;
+    border: none;
+    background: transparent;
   }
   .amount-hero td {
-    padding: 14px 16px;
+    padding: 8px 0;
     vertical-align: baseline;
   }
   .amount-hero .label {
@@ -435,15 +432,16 @@ function renderPaymentBody(model) {
             </p>
           </div>
         </div>
-        <div class="doc-head-right">
-          <p class="doc-type">${escapeHtml(model.title)}</p>
-          <table class="meta-table">
-            <tr><td>Date</td><td>${escapeHtml(model.paymentDateFormatted)}</td></tr>
-            <tr><td>${escapeHtml(model.numberLabel)}</td><td>${escapeHtml(model.docNumber)}</td></tr>
-            <tr><td>Method</td><td>${escapeHtml(model.methodLabel)}</td></tr>
-          </table>
-        </div>
       </header>
+
+      <div class="doc-title-block">
+        <p class="doc-type">${escapeHtml(model.title)}</p>
+        <table class="meta-table">
+          <tr><td>Date</td><td>${escapeHtml(model.paymentDateFormatted)}</td></tr>
+          <tr><td>${escapeHtml(model.numberLabel)}</td><td>${escapeHtml(model.docNumber)}</td></tr>
+          <tr><td>Method</td><td>${escapeHtml(model.methodLabel)}</td></tr>
+        </table>
+      </div>
 
       <div class="party-row">
         <div class="party-box">
@@ -624,29 +622,29 @@ function renderPaymentEmailBody(model) {
           <tr>
             <td style="padding:18px 14px 28px;font-family:Arial,Helvetica,sans-serif;color:#111111;">
 
-              <!-- Header: stacked letterhead (Zoho-style) | title + meta -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border-bottom:1px solid #cccccc;">
+              <!-- 1. Header left: logo + company -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
                 <tr>
-                  <td width="56%" valign="top" style="padding:0 12px 14px 0;vertical-align:top;">
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                      <tr>
-                        <td style="padding:0 0 8px;">
-                          <img
-                            src="${escapeHtml(model.logoUrl)}"
-                            alt="${escapeHtml(model.company.name)}"
-                            width="200"
-                            style="display:block;border:0;outline:none;text-decoration:none;width:200px;max-width:100%;height:auto;"
-                          />
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#222222;">
-                          ${letterheadContact || '—'}
-                        </td>
-                      </tr>
-                    </table>
+                  <td align="left" valign="top" style="padding:0 0 8px;text-align:left;vertical-align:top;">
+                    <img
+                      src="${escapeHtml(model.logoUrl)}"
+                      alt="${escapeHtml(model.company.name)}"
+                      width="200"
+                      style="display:block;border:0;outline:none;text-decoration:none;width:200px;max-width:100%;height:auto;"
+                    />
                   </td>
-                  <td width="44%" valign="top" align="right" style="padding:0 0 14px;vertical-align:top;text-align:right;">
+                </tr>
+                <tr>
+                  <td align="left" style="padding:0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#222222;text-align:left;">
+                    ${letterheadContact || '—'}
+                  </td>
+                </tr>
+              </table>
+
+              <!-- 2. Payment Receipt + meta, right, below header -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:14px 0 0;border-collapse:collapse;border-bottom:1px solid #cccccc;">
+                <tr>
+                  <td align="right" style="padding:0 0 12px;text-align:right;">
                     <div style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;line-height:1.2;color:#111111;margin:0 0 10px;">
                       ${escapeHtml(model.title)}
                     </div>
@@ -668,23 +666,30 @@ function renderPaymentEmailBody(model) {
                 </tr>
               </table>
 
-              <!-- Received from -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0;border-collapse:collapse;border:1px solid #cccccc;">
+              <!-- 3. Received from, left, below Payment Receipt -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0;border-collapse:collapse;">
                 <tr>
-                  <td style="padding:10px 12px;font-family:Arial,Helvetica,sans-serif;">
-                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#555555;margin:0 0 6px;">Received from</div>
-                    <div style="font-size:13px;line-height:1.45;color:#111111;">${clientLines || '—'}</div>
+                  <td width="58%" align="left" valign="top" style="padding:0;text-align:left;vertical-align:top;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:1px solid #cccccc;">
+                      <tr>
+                        <td style="padding:10px 12px;font-family:Arial,Helvetica,sans-serif;">
+                          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#555555;margin:0 0 6px;">Received from</div>
+                          <div style="font-size:13px;line-height:1.45;color:#111111;">${clientLines || '—'}</div>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
+                  <td width="42%" style="padding:0;font-size:0;line-height:0;">&nbsp;</td>
                 </tr>
               </table>
 
-              <!-- Amount hero: fixed two-column so Gmail cannot jam the value -->
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0;border-collapse:collapse;border:1px solid #cccccc;background-color:#f4f4f4;">
+              <!-- Amount: no fill — watermark shows through -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 0;border-collapse:collapse;background:transparent;">
                 <tr>
-                  <td width="58%" valign="middle" style="padding:14px 12px;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#111111;background-color:#f4f4f4;">
+                  <td width="58%" valign="middle" style="padding:8px 12px 8px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#111111;background:transparent;">
                     Amount received
                   </td>
-                  <td width="42%" valign="middle" align="right" style="padding:14px 12px;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:700;color:#111111;white-space:nowrap;text-align:right;background-color:#f4f4f4;">
+                  <td width="42%" valign="middle" align="right" style="padding:8px 0;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:700;color:#111111;white-space:nowrap;text-align:right;background:transparent;">
                     ${escapeHtml(formatDocMoney(model.amount, model.currency))}
                   </td>
                 </tr>
