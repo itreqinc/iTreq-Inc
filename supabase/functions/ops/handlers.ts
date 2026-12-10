@@ -678,13 +678,6 @@ const MAX_INDIVIDUAL_EXTRA_EMAILS = 1
 
 const OFFICE_PLACEHOLDER_EMAILS = new Set(['info@itreqinc.com'])
 
-/**
- * TEMP: allow document / payment emails to the office placeholder inbox so we
- * can preview the real message. Flip back to `false` when done testing.
- * Must stay in sync with src/lib/clientEmails.js.
- */
-const TEMP_ALLOW_OFFICE_PLACEHOLDER_DOCUMENT_EMAIL = true
-
 function isOfficePlaceholderEmail(email: string) {
   return OFFICE_PLACEHOLDER_EMAILS.has(normEmail(email))
 }
@@ -697,13 +690,7 @@ function communicationRecipients(client: Record<string, unknown>) {
   const seen = new Set<string>()
   const out: string[] = []
   for (const email of [login, ...extras]) {
-    if (
-      !email ||
-      seen.has(email) ||
-      (!TEMP_ALLOW_OFFICE_PLACEHOLDER_DOCUMENT_EMAIL && isOfficePlaceholderEmail(email))
-    ) {
-      continue
-    }
+    if (!email || seen.has(email) || isOfficePlaceholderEmail(email)) continue
     seen.add(email)
     out.push(email)
   }
